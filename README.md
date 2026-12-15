@@ -1,137 +1,60 @@
 # RTSpMSpM: Harnessing Ray Tracing for Efficient Sparse Matrix Computations
 
-This repository contains the code and benchmark suite for **RTSpMSpM**, a novel approach that leverages NVIDIA’s hardware-accelerated ray tracing (RT Cores) to speed up **Sparse Matrix × Sparse Matrix Multiplication (SpMSpM)**. This project demonstrates the feasibility and benefits of mapping sparse matrix operations to the ray tracing pipeline.
+**RTSpMSpM** uses NVIDIA's hardware-accelerated ray tracing (RT cores) to speed up **sparse matrix × sparse matrix multiplication (SpMSpM / SpGEMM)**, by mapping the search for matching non-zeros onto the ray tracing pipeline.
 
+The code is the [`rtSpMSpM/`](rtSpMSpM/) library. Its SpGEMM interface matches cuSPARSE call for call: `rtSpMSpM_createDescr`, `rtSpMSpM_workEstimation`, `rtSpMSpM_compute`, `rtSpMSpM_copy` and `rtSpMSpM_destroyDescr` take the same arguments, in the same order, as their `cusparseSpGEMM_*` counterparts. The original single-call `rtSpMSpM(...)` is also available.
 
-## New: the rtSpMSpM library (`rtSpMSpM/`)
-
-[`rtSpMSpM/`](rtSpMSpM/) holds a newer, standalone version of the RT-core SpGEMM, packaged as a library whose SpGEMM interface matches cuSPARSE call for call: `rtSpMSpM_createDescr`, `rtSpMSpM_workEstimation`, `rtSpMSpM_compute`, `rtSpMSpM_copy` and `rtSpMSpM_destroyDescr` take the same arguments, in the same order, as their `cusparseSpGEMM_*` counterparts. The original single-call `rtSpMSpM(...)` is still there. It builds with a plain Makefile against the OptiX 8.0.0 headers already in `optixSpMSpM/include`:
-
-```bash
-cd rtSpMSpM
-make
-./rtSpMSpM_bench A.mtx        # C = A * A, checked against cuSPARSE
-```
-
-See [rtSpMSpM/README.md](rtSpMSpM/README.md) to get started, [rtSpMSpM/docs/ADVANCED.md](rtSpMSpM/docs/ADVANCED.md) for tuning options, and [rtSpMSpM/revision.md](rtSpMSpM/revision.md) for the design history and measurements. The rest of this repository (below) is the ISCA 2025 artifact and is unchanged.
-
-## Technologies Used
-
-- **Languages**: C++, Python
-- **GPU Frameworks**: CUDA 12.3, NVIDIA OptiX 8.0.0, cuSPARSE
-- **Build Tools**: CMake 3.22, GCC 7.5.0
-- **Containers**: Docker 27.3.1 with NVIDIA support
-- **Datasets**: SuiteSparse Matrix Collection
-
-## Project Structure
+## Repository layout
 
 ```
 RTSpMSpM/
-├── rtSpMSpM/                # New standalone library version (see its README)
-├── cuSparse/                # GPU baseline using cuSPARSE
-├── Dockerfile/              # Docker build scripts
-├── optixSpMSpM/             # OptiX SDK and build system
-│   ├── build/               # Compiled binaries and CMake output
-│   └── src/            
-│       ├── data/            # Input Datasets
-│       ├── support/
-│       ├── sutil/     
-│       └── optixSpMSpM/     # Core ray tracing-based SpMSpM logic
-└── Tool/
-    └── Script/
-        ├── AE_test.py               # Main script to launch experiments and benchmark
-        ├── install.sh               # Compile program
-        └── download_dataset.sh      # Benchmark automation script
+├── rtSpMSpM/                  # The library, its example and its tools (see its README)
+│   ├── rtSpMSpM/              # Library sources (rtSpMSpM.a + shaders.ptx)
+│   ├── main.cpp               # Example: rtSpMSpM_bench, checked against cuSPARSE
+│   ├── tools/                 # rtSpMSpM_modes benchmark tool, dataset download script
+│   ├── tests/                 # CPU-only unit tests (make check)
+│   ├── data/                  # Small SuiteSparse test matrices (make test_small)
+│   ├── third_party/optix/     # NVIDIA OptiX 8.0.0 headers
+│   └── docs/ADVANCED.md       # Tuning options and alternative algorithms
+└── Dockerfile/                # Docker image that builds the library
 ```
 
+## Build and run
 
-## Installation and Setup
+You need an NVIDIA RTX GPU (Turing or newer), CUDA 11.6 or newer, GNU make 4.3 or newer and a C++17 compiler. The OptiX headers are in the repository.
 
-### Step 1: Clone the Repository
 ```bash
-git clone https://github.com/escalab/RTSpMSpM.git
-cd RTSpMSpM
+cd rtSpMSpM
+make                                # builds for the GPU in this machine
+./rtSpMSpM_bench data/wiki-Vote_small.mtx   # C = A * A, checked against cuSPARSE
+make test_small                     # the same on every matrix in data/
+make check                          # CPU-only unit tests, no GPU needed
 ```
 
-### Step 2: Build the Docker Image
+See [rtSpMSpM/README.md](rtSpMSpM/README.md) for the API and build options, [rtSpMSpM/docs/ADVANCED.md](rtSpMSpM/docs/ADVANCED.md) for tuning, and [rtSpMSpM/revision.md](rtSpMSpM/revision.md) for the design history and measurements.
+
+## Docker
+
+The image builds the library; running it needs the NVIDIA driver and the NVIDIA Container Toolkit on the host.
+
 ```bash
-cd Dockerfile
-./build_image.sh
+Dockerfile/build_image.sh sm_86     # GPU architecture: sm_75 RTX 20xx, sm_86 RTX 30xx, sm_89 RTX 40xx
+Dockerfile/start_image.sh           # shell in the container, GPUs attached, in rtSpMSpM/
+make test_small                     # inside the container
 ```
 
-### Step 3: Start the Docker Container
-```bash
-./start_image.sh
-```
+To use larger SuiteSparse matrices, run `rtSpMSpM/tools/download_dataset.sh /path/to/dataset` on the host, start the container with `Dockerfile/start_image.sh /path/to/dataset`, and run `make test_medium` inside it.
 
-### Step 4: Enter the Docker Container
-```bash
-./run.sh
-```
+## ISCA 2025 artifact
 
-### Step 5: Install and Compile Inside the Container
-```bash
-cd RTSpMSpM/scripts
-./install.sh
-```
+The artifact evaluated in the ISCA 2025 paper (the CMake-based `optixSpMSpM/` implementation, the `cuSparse/` baseline and the `scripts/` that ran the experiments) is no longer on `main`. It is preserved at commit [`216add0`](https://github.com/hungweitseng/RTSpMSpM/tree/216add0) and in the [Zenodo archive](https://zenodo.org/record/8210452).
 
+## License
 
-## How to Run
+Code: MIT License (see [LICENSE](LICENSE)). The OptiX headers in `rtSpMSpM/third_party/optix` are NVIDIA's and keep their own notice. Datasets: original SuiteSparse licenses.
 
-If runned the installed script, skip to step 3: To run the experiment
+## Citation
 
-### To compile the GPU Baseline:
-```bash
-cd /home/RTSpMSpM/cuSparse/src
-make
-```
-
-### To compile the RT-based SpMSpM implementation:
-```bash
-mkdir -p /home/RTSpMSpM/optixSpMSpM/build
-cd /home/RTSpMSpM/optixSpMSpM/build
-cmake ../src
-make
-```
-
-### To run the experiment:
-```bash
-python3 /home/RTSpMSpM/scripts/AE_test.py
-```
-
-
-## 6. Artifact Details
-
-- **Artifact Availability**: Public  
-  [📦 Zenodo Archive](https://zenodo.org/record/8210452)  
-  [💻 GitHub Repo](https://github.com/escalab/RTSpMSpM)
-
-- **Expected Output**:  
-  Execution time (latency in milliseconds) for sparse matrix benchmarks, shown in logs or console output.
-
-- **Evaluation Time**:
-  - Setup: ~10 minutes
-  - Experiment Runtime: 2–3 hours
-
-- **Hardware Requirements**:
-  - GPU: NVIDIA GPU with compute capability 5.0+ (7.5 recommended)
-  - CPU: Original Hardware Intel Core i7 14700K
-  - RAM: Original Hardware 128GB DDR4
-  - Disk Space: up to ~2GB per datasets
-
-- **Software Requirements**:
-  - CUDA 12.3
-  - Docker 27.3.1 (or cmake 3.22 + gcc 7.5.0 if building natively)
-  - nvidia-docker recommended for easy setup
-
-- **Licensing**:
-  - Code: MIT License
-  - Datasets: Original SuiteSparse licenses
-
----
-
-## 7. Citation
-
-If you use this artifact in your research, please cite the corresponding ISCA 2025 paper:
+If you use this code in your research, please cite the ISCA 2025 paper:
 
 > *RT+SpMSpM: Harnessing Ray Tracing for Efficient Sparse Matrix Computations*, ISCA 2025.

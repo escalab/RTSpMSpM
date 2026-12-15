@@ -6,11 +6,12 @@
 #
 # Set these for your machine (on the command line or here):
 CUDA_PATH  ?= /usr/local/cuda/
-OPTIX_PATH ?= $(abspath $(CURDIR)/../optixSpMSpM)
+OPTIX_PATH ?= $(CURDIR)/third_party/optix
 # GPU_ARCH: native = the GPU in this machine; or e.g. sm_86 (RTX 30xx), sm_89 (RTX 40xx)
 GPU_ARCH   ?= native
-# DATASET: where the SuiteSparse matrices for the test_* targets live
-DATASET    ?= $(HOME)/ESCAL/AMX/dataset
+# DATASET: where the SuiteSparse matrices for the test_tiny/medium/large targets live
+#          (tools/download_dataset.sh fetches them there)
+DATASET    ?= $(CURDIR)/dataset
 
 RTSPMSPM_PATH ?= $(CURDIR)/rtSpMSpM/
 NVCC      = nvcc
@@ -25,7 +26,7 @@ LIB_SRCS  = $(wildcard $(RTSPMSPM_PATH)/*.cpp $(RTSPMSPM_PATH)/*.h $(RTSPMSPM_PA
 EXAMPLE   = rtSpMSpM_bench
 MODES     = rtSpMSpM_modes
 
-.PHONY: all clean check test_tiny test_medium test_large bench_modes host_tests
+.PHONY: all clean check test_small test_tiny test_medium test_large bench_modes host_tests
 
 all: $(EXAMPLE) $(MODES) shaders.ptx
 
@@ -42,6 +43,10 @@ shaders.ptx: $(LIB_PTX)
 # One sub-make builds both the library and the PTX (grouped target, GNU make >= 4.3)
 $(LIB) $(LIB_PTX) &: $(LIB_SRCS)
 	$(MAKE) -C $(RTSPMSPM_PATH) OPTIX_PATH="$(OPTIX_PATH)" CUDA_PATH="$(CUDA_PATH)" ADD_OPTS="$(ADD_OPTS)" GPU_ARCH="$(GPU_ARCH)"
+
+# ---- C = A * A on each small matrix shipped in data/ ----
+test_small: all
+	@for f in data/*_small.mtx; do echo "== $$f"; ./$(EXAMPLE) $$f || exit 1; done
 
 # ---- Example runs on SuiteSparse matrices (paths under DATASET) ----
 test_tiny: all

@@ -5,3 +5,5 @@
 rtSpMSpM_bench
 tests/host_tests
 tests/cpu_emulate
+rtSpMSpM_modes
+dataset/

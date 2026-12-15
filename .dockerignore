@@ -1,0 +1,9 @@
+.git
+**/dataset
+**/*.o
+**/*.a
+**/*.ptx
+rtSpMSpM/rtSpMSpM_bench
+rtSpMSpM/rtSpMSpM_modes
+rtSpMSpM/tests/host_tests
+rtSpMSpM/tests/cpu_emulate
