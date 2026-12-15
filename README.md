@@ -3,6 +3,18 @@
 This repository contains the code and benchmark suite for **RTSpMSpM**, a novel approach that leverages NVIDIA’s hardware-accelerated ray tracing (RT Cores) to speed up **Sparse Matrix × Sparse Matrix Multiplication (SpMSpM)**. This project demonstrates the feasibility and benefits of mapping sparse matrix operations to the ray tracing pipeline.
 
 
+## New: the rtSpMSpM library (`rtSpMSpM/`)
+
+[`rtSpMSpM/`](rtSpMSpM/) holds a newer, standalone version of the RT-core SpGEMM, packaged as a library whose SpGEMM interface matches cuSPARSE call for call: `rtSpMSpM_createDescr`, `rtSpMSpM_workEstimation`, `rtSpMSpM_compute`, `rtSpMSpM_copy` and `rtSpMSpM_destroyDescr` take the same arguments, in the same order, as their `cusparseSpGEMM_*` counterparts. The original single-call `rtSpMSpM(...)` is still there. It builds with a plain Makefile against the OptiX 8.0.0 headers already in `optixSpMSpM/include`:
+
+```bash
+cd rtSpMSpM
+make
+./rtSpMSpM_bench A.mtx        # C = A * A, checked against cuSPARSE
+```
+
+See [rtSpMSpM/README.md](rtSpMSpM/README.md) to get started, [rtSpMSpM/docs/ADVANCED.md](rtSpMSpM/docs/ADVANCED.md) for tuning options, and [rtSpMSpM/revision.md](rtSpMSpM/revision.md) for the design history and measurements. The rest of this repository (below) is the ISCA 2025 artifact and is unchanged.
+
 ## Technologies Used
 
 - **Languages**: C++, Python
@@ -15,6 +27,7 @@ This repository contains the code and benchmark suite for **RTSpMSpM**, a novel 
 
 ```
 RTSpMSpM/
+├── rtSpMSpM/                # New standalone library version (see its README)
 ├── cuSparse/                # GPU baseline using cuSPARSE
 ├── Dockerfile/              # Docker build scripts
 ├── optixSpMSpM/             # OptiX SDK and build system
