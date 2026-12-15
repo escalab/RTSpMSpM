@@ -1,5 +1,3 @@
 #!/bin/bash
-
-PROJ="optixspmspm"
-CONTAINER_NAME="${PROJ}_container"
-docker exec -it --user root ${CONTAINER_NAME} bash
+# Open another shell in the running rtSpMSpM container (started by start_image.sh)
+docker exec -it rtspmspm_container bash
