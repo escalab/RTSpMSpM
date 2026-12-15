@@ -1,0 +1,7 @@
+.ipynb_checkpoints
+*.o
+*.a
+*.ptx
+rtSpMSpM_bench
+tests/host_tests
+tests/cpu_emulate
