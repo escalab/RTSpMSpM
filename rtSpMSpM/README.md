@@ -47,7 +47,7 @@ make CUDA_PATH=/usr/local/cuda
 ./rtSpMSpM_bench A.mtx            # C = A * A
 ./rtSpMSpM_bench A.mtx B.mtx      # C = A * B
 ```
-Inside this repository the build uses the OptiX 8.0.0 headers in `../optixSpMSpM/include` by default; to use another OptiX SDK, add `OPTIX_PATH=/path/to/NVIDIA-OptiX-SDK-8.0.0-linux64-x86_64`. The build compiles the GPU kernels for the GPU in the build machine. To build for another GPU, add for example `GPU_ARCH=sm_86` (RTX 30xx) or `GPU_ARCH=sm_89` (RTX 40xx).
+The build uses the OptiX 8.0.0 headers in `third_party/optix/include` by default; to use another OptiX SDK, add `OPTIX_PATH=/path/to/NVIDIA-OptiX-SDK-8.0.0-linux64-x86_64`. The build compiles the GPU kernels for the GPU in the build machine. To build for another GPU, add for example `GPU_ARCH=sm_86` (RTX 30xx) or `GPU_ARCH=sm_89` (RTX 40xx).
 
 `rtSpMSpM_bench` (source: [main.cpp](main.cpp)) is a complete example. It loads the Matrix Market files and multiplies them twice: once with rtSpMSpM and once with cuSPARSE. The two functions that do this, `rtSpMSpMSpGEMM` and `cusparseSpGEMM`, are line-for-line the same apart from the names. The example then checks every entry and prints:
 ```
@@ -60,6 +60,8 @@ rtSpMSpM time, cuSPARSE time, speedup
 ```
 Both times cover work estimation plus compute, buffer allocations included; the final copy is not timed.
 Matrix files can be `real`, `integer` or `pattern`, and `general`, `symmetric` or `skew-symmetric` (for example any matrix from the [SuiteSparse collection](https://sparse.tamu.edu)). The program exits with status 0 when the check passes.
+
+`make test_small` runs the example on each small SuiteSparse matrix in [data/](data/). `make test_tiny`, `test_medium` and `test_large` use full-size SuiteSparse matrices under `DATASET` (default `./dataset`); `tools/download_dataset.sh` downloads them there.
 
 `make check` runs the CPU-only unit tests. They need no GPU.
 

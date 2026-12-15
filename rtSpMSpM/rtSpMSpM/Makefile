@@ -6,7 +6,7 @@ NVCC = nvcc
 
 # Paths (Update these according to your local installation)
 CUDA_PATH?= /usr/local/cuda/
-OPTIX_PATH?= $(abspath $(CURDIR)/../../optixSpMSpM)
+OPTIX_PATH?= $(abspath $(CURDIR)/../third_party/optix)
 
 # Flags
 CXXFLAGS = -O3 -std=c++17 -g
